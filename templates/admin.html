@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChordLab — Admin Database Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="icon" href="/favicon.ico">
+  <style>
+    :root {
+      --bg: #08080e;
+      --card: #121222;
+      --inner: #0b0b16;
+      --border: rgba(255,255,255,0.08);
+      --accent: #7c5cfc;
+      --cyan: #22d3ee;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --text: #f2f2f7;
+      --muted: #9898b2;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background:
+        radial-gradient(800px 420px at 15% -10%, rgba(124,92,252,0.18), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 16px 36px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      background: rgba(8,8,14,0.85); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 22px; color: #7c5cfc; text-decoration: none; }
+    .brand small { font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--cyan); border-left: 1px solid var(--border); padding-left: 12px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      text-decoration: none; cursor: pointer; transition: all .15s;
+    }
+    .pill:hover { border-color: var(--accent); color: #fff; }
+    .pill.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    main { max-width: 1200px; margin: 0 auto; padding: 36px 24px 64px; }
+    .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+    .page-head h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+    .page-head p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .export-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+    }
+    .kpi small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 8px; }
+    .kpi strong { font-size: 30px; font-weight: 800; color: #fff; }
+    .kpi .sub { font-size: 12px; color: var(--green); margin-top: 4px; }
+
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 22px; margin-bottom: 24px;
+    }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    .panel-head h2 { font-size: 16px; font-weight: 700; color: #d8ccff; letter-spacing: 0.4px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); background: var(--inner); }
+    tr:hover td { background: rgba(124,92,252,0.05); }
+
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .badge.admin { background: rgba(34,211,238,0.16); color: #67e8f9; border: 1px solid rgba(34,211,238,0.4); }
+    .badge.user { background: rgba(124,92,252,0.16); color: #c4b5fd; border: 1px solid rgba(124,92,252,0.35); }
+    .badge.action { background: rgba(52,211,153,0.14); color: #6ee7b7; }
+    .act-btn {
+      padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--inner); color: var(--muted); font-size: 12px; cursor: pointer; margin-right: 4px;
+    }
+    .act-btn:hover { border-color: var(--accent); color: #fff; }
+    .act-btn.danger:hover { border-color: var(--red); color: #fca5a5; }
+    .empty { text-align: center; padding: 24px; color: var(--muted); font-size: 13.5px; }
+
+    @media (max-width: 820px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/" class="brand">ChordLab <small>Admin DB Monitor</small></a>
+    <div class="nav-actions">
+      <a href="/studio" class="pill">Open Studio</a>
+      <a href="/" class="pill">Home</a>
+      <button type="button" class="pill" onclick="refreshAll()">↻ Refresh</button>
+      <button type="button" class="pill" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Admin Database Monitor</h1>
+        <p>Live SQLite inspection of <code>chordlab.db</code> — registered users, song analyses, and audit events.</p>
+      </div>
+      <div class="export-row">
+        <a href="/api/admin/export/users" class="pill">⬇ Users CSV</a>
+        <a href="/api/admin/export/analyses" class="pill">⬇ Analyses CSV</a>
+        <a href="/api/admin/download-db" class="pill primary">⬇ Download chordlab.db</a>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><small>Registered Users</small><strong id="kpiUsers">—</strong><div class="sub" id="kpiAdmins">—</div></div>
+      <div class="kpi"><small>Total Analyses</small><strong id="kpiAnalyses">—</strong><div class="sub">Saved chord sessions</div></div>
+      <div class="kpi"><small>Password Resets</small><strong id="kpiResets">—</strong><div class="sub">Recovery requests</div></div>
+      <div class="kpi"><small>Database Size</small><strong id="kpiDbSize">—</strong><div class="sub" id="kpiDbFile">chordlab.db</div></div>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Registered Users</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Analyses</th><th>Joined</th><th>Actions</th></tr></thead>
+          <tbody id="usersBody"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Recent Song Analyses</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>User</th><th>Filename</th><th>Key</th><th>Tempo</th><th>Chords</th><th>Model</th><th>Date</th></tr></thead>
+          <tbody id="analysesBody"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Live Activity & Audit Log</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Time</th><th>Action</th><th>Account</th><th>Details</th></tr></thead>
+          <tbody id="logsBody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function esc(t) {
+      const d = document.createElement('div');
+      d.textContent = t == null ? '' : String(t);
+      return d.innerHTML;
+    }
+    function fmtTime(ts) {
+      if (!ts) return '—';
+      return new Date(ts * 1000).toLocaleString();
+    }
+
+    async function refreshAll() {
+      const res = await fetch('/api/admin/overview', { cache: 'no-store' });
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) window.location.href = '/login';
+        return;
+      }
+      const data = await res.json();
+      const s = data.stats;
+      document.getElementById('kpiUsers').textContent = s.users;
+      document.getElementById('kpiAdmins').textContent = `${s.admins} admin account${s.admins === 1 ? '' : 's'}`;
+      document.getElementById('kpiAnalyses').textContent = s.analyses;
+      document.getElementById('kpiResets').textContent = s.password_resets;
+      document.getElementById('kpiDbSize').textContent = `${s.db_size_kb} KB`;
+
+      const ub = document.getElementById('usersBody');
+      ub.innerHTML = data.users.length ? data.users.map(u => `
+        <tr>
+          <td>#${u.id}</td>
+          <td>${esc(u.full_name)}</td>
+          <td>${esc(u.email)}</td>
+          <td><span class="badge ${u.is_admin ? 'admin' : 'user'}">${u.is_admin ? 'ADMIN' : 'USER'}</span></td>
+          <td>${u.analyses_count}</td>
+          <td>${fmtTime(u.created_at)}</td>
+          <td>
+            <button class="act-btn" onclick="toggleAdmin(${u.id})">${u.is_admin ? 'Revoke Admin' : 'Make Admin'}</button>
+            <button class="act-btn danger" onclick="deleteUser(${u.id}, '${esc(u.email)}')">Delete</button>
+          </td>
+        </tr>
+      `).join('') : '<tr><td colspan="7" class="empty">No registered users yet.</td></tr>';
+
+      const ab = document.getElementById('analysesBody');
+      ab.innerHTML = data.analyses.length ? data.analyses.map(a => `
+        <tr>
+          <td>#${a.id}</td>
+          <td>${esc(a.email || 'guest')}</td>
+          <td>${esc(a.filename)}</td>
+          <td>${esc(a.key_name || '—')}</td>
+          <td>${a.tempo ? a.tempo + ' BPM' : '—'}</td>
+          <td>${a.total_chords || 0} (${a.unique_chords || 0} unique)</td>
+          <td>${esc(a.model_used || 'btc')}</td>
+          <td>${fmtTime(a.created_at)}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="8" class="empty">No analyses recorded yet.</td></tr>';
+
+      const lb = document.getElementById('logsBody');
+      lb.innerHTML = data.logs.length ? data.logs.map(l => `
+        <tr>
+          <td>${fmtTime(l.created_at)}</td>
+          <td><span class="badge action">${esc(l.action)}</span></td>
+          <td>${esc(l.email || 'guest')}</td>
+          <td>${esc(l.detail || '')}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="4" class="empty">No activity logs yet.</td></tr>';
+    }
+
+    async function toggleAdmin(uid) {
+      const r = await fetch(`/api/admin/users/${uid}/toggle-admin`, { method: 'POST' });
+      const d = await r.json();
+      if (!d.success) alert(d.error || 'Action failed');
+      refreshAll();
+    }
+
+    async function deleteUser(uid, email) {
+      if (!confirm(`Delete account ${email} and its saved records?`)) return;
+      const r = await fetch(`/api/admin/users/${uid}`, { method: 'DELETE' });
+      const d = await r.json();
+      if (!d.success) alert(d.error || 'Delete failed');
+      refreshAll();
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/';
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>

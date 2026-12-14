@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChordLab — AI Guitar Chord Identification Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="icon" href="/favicon.ico">
+  <style>
+    :root {
+      --bg: #08080e;
+      --bg-elev: #11111e;
+      --bg-card: rgba(20, 20, 38, 0.72);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-accent: rgba(124, 92, 252, 0.45);
+      --text: #f2f2f7;
+      --muted: #9898b0;
+      --dim: #66667e;
+      --accent: #7c5cfc;
+      --accent-hover: #6a48f5;
+      --accent-soft: rgba(124, 92, 252, 0.14);
+      --cyan: #22d3ee;
+      --green: #34d399;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(124, 92, 252, 0.22), transparent 60%),
+        radial-gradient(700px 420px at 85% 5%, rgba(34, 211, 238, 0.12), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Navbar ── */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(8, 8, 14, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1180px; margin: 0 auto; padding: 16px 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; letter-spacing: -0.3px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #7c5cfc, #4f46e5 65%, #22d3ee);
+      display: grid; place-items: center;
+      box-shadow: 0 6px 20px rgba(124, 92, 252, 0.35);
+    }
+    .brand span.sub { font-size: 11px; font-weight: 600; color: var(--muted); border-left: 1px solid var(--border); padding-left: 10px; letter-spacing: 1.6px; text-transform: uppercase; }
+
+    .nav-links { display: flex; align-items: center; gap: 28px; font-size: 14px; color: var(--muted); }
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      border: 1px solid transparent; cursor: pointer; transition: all .18s ease;
+    }
+    .btn-ghost { background: transparent; color: var(--muted); border-color: var(--border); }
+    .btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.22); background: rgba(255,255,255,0.03); }
+    .btn-primary {
+      background: linear-gradient(135deg, #7c5cfc, #6344f5);
+      color: #fff; box-shadow: 0 8px 24px rgba(124, 92, 252, 0.32);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(124, 92, 252, 0.45); }
+    .btn-lg { padding: 14px 26px; font-size: 15px; border-radius: 12px; }
+
+    .user-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px; background: var(--bg-elev);
+      border: 1px solid var(--border); font-size: 13px; color: var(--text);
+    }
+    .user-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+
+    /* ── Hero ── */
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+    .hero {
+      padding: 78px 0 64px;
+      display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 48px; align-items: center;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: var(--accent-soft); border: 1px solid var(--border-accent);
+      color: #c4b5fd; font-size: 12px; font-weight: 600; letter-spacing: 0.4px;
+      margin-bottom: 22px;
+    }
+    .badge-pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+    .hero h1 {
+      font-size: clamp(36px, 5vw, 56px); font-weight: 800; line-height: 1.08;
+      letter-spacing: -1.2px; margin-bottom: 20px;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, #ffffff 20%, #b59dff 60%, #22d3ee 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p.lead {
+      font-size: 17px; color: var(--muted); max-width: 540px; margin-bottom: 32px;
+    }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 32px; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 22px; font-size: 13px; color: var(--dim); }
+    .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+    .hero-meta strong { color: var(--muted); }
+
+    /* ── Interactive Hero Preview Card ── */
+    .preview-card {
+      background: linear-gradient(180deg, rgba(22, 22, 42, 0.92), rgba(13, 13, 25, 0.95));
+      border: 1px solid rgba(124, 92, 252, 0.32);
+      border-radius: 20px; padding: 24px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), 0 0 40px rgba(124, 92, 252, 0.14);
+      position: relative; overflow: hidden;
+    }
+    .preview-top {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .dots { display: flex; gap: 6px; }
+    .dots i { width: 10px; height: 10px; border-radius: 50%; background: #26263e; display: block; }
+    .dots i:first-child { background: #ef4444; }
+    .dots i:nth-child(2) { background: #f59e0b; }
+    .dots i:nth-child(3) { background: #10b981; }
+    .preview-tag { font-size: 11px; color: #a58bff; background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+
+    .preview-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px;
+    }
+    .pstat {
+      background: rgba(8, 8, 16, 0.7); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .pstat small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); }
+    .pstat strong { font-size: 15px; color: var(--text); }
+    .pstat strong.violet { color: #a78bfa; }
+
+    .preview-wave {
+      height: 54px; display: flex; align-items: center; gap: 3px;
+      padding: 8px 10px; background: rgba(8, 8, 16, 0.75);
+      border: 1px solid var(--border); border-radius: 10px; margin-bottom: 16px;
+    }
+    .preview-wave span {
+      flex: 1; border-radius: 3px; background: linear-gradient(180deg, #7c5cfc, #22d3ee);
+      opacity: 0.75; animation: wave 1.8s ease-in-out infinite;
+    }
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.55; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    .preview-chords { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .pchord {
+      background: rgba(16, 16, 30, 0.9); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 8px; text-align: center; transition: all .2s;
+    }
+    .pchord.active {
+      border-color: var(--accent); background: rgba(124, 92, 252, 0.16);
+      box-shadow: 0 0 22px rgba(124, 92, 252, 0.28);
+    }
+    .pchord .cn { font-size: 20px; font-weight: 800; color: #fff; }
+    .pchord.active .cn { color: #c4b5fd; }
+    .pchord .ct { font-size: 11px; color: var(--dim); margin-top: 2px; }
+    .pchord .cf { font-size: 10px; color: var(--green); margin-top: 4px; font-weight: 600; }
+
+    /* ── Stats Strip ── */
+    .strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+      padding: 24px 0 64px;
+    }
+    .strip-item {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; text-align: center;
+    }
+    .strip-item strong { display: block; font-size: 24px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+    .strip-item span { font-size: 13px; color: var(--muted); }
+
+    /* ── Sections ── */
+    section.block { padding: 56px 0; }
+    .sec-eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: #a78bfa; font-weight: 700; margin-bottom: 8px; }
+    .sec-title { font-size: clamp(26px, 3.5vw, 36px); font-weight: 800; letter-spacing: -0.6px; margin-bottom: 12px; }
+    .sec-sub { color: var(--muted); max-width: 620px; margin-bottom: 36px; font-size: 15px; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .feature-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 26px; transition: border-color .2s, transform .2s;
+    }
+    .feature-card:hover { border-color: var(--border-accent); transform: translateY(-2px); }
+    .f-icon {
+      width: 42px; height: 42px; border-radius: 11px;
+      background: var(--accent-soft); border: 1px solid var(--border-accent);
+      display: grid; place-items: center; font-size: 20px; margin-bottom: 16px;
+    }
+    .feature-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .feature-card p { font-size: 14px; color: var(--muted); }
+
+    .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .step-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 26px; position: relative;
+    }
+    .step-num { font-size: 12px; font-weight: 800; color: var(--cyan); letter-spacing: 2px; margin-bottom: 10px; }
+    .step-card h3 { font-size: 17px; margin-bottom: 8px; }
+    .step-card p { font-size: 14px; color: var(--muted); }
+
+    /* ── CTA Banner ── */
+    .cta-box {
+      margin: 40px 0 72px;
+      padding: 48px 36px; border-radius: 22px; text-align: center;
+      background:
+        radial-gradient(600px 260px at 50% 0%, rgba(124, 92, 252, 0.28), transparent 70%),
+        var(--bg-elev);
+      border: 1px solid var(--border-accent);
+    }
+    .cta-box h2 { font-size: clamp(24px, 3.2vw, 34px); margin-bottom: 10px; }
+    .cta-box p { color: var(--muted); max-width: 520px; margin: 0 auto 26px; font-size: 15px; }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 28px 0;
+      color: var(--dim); font-size: 13px;
+    }
+    .footer-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-top: 48px; }
+      .strip { grid-template-columns: repeat(2, 1fr); }
+      .grid-4, .steps-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round">
+            <path d="M4 14v-4M8 18V6M12 21V3M16 17V7M20 14v-4"/>
+          </svg>
+        </span>
+        ChordLab
+        <span class="sub">AI Guitar Studio</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#pipeline">How It Works</a>
+        <a href="/studio">Studio</a>
+      </div>
+
+      <div class="nav-actions">
+        {% if user %}
+          <span class="user-chip"><span class="user-dot"></span>{{ user.full_name }}</span>
+          {% if user.is_admin %}
+            <a href="/admin" class="btn btn-ghost">Admin DB</a>
+          {% endif %}
+          <a href="/studio" class="btn btn-primary">Open Studio</a>
+          <button type="button" class="btn btn-ghost" onclick="logout()">Sign Out</button>
+        {% else %}
+          <a href="/login" class="btn btn-ghost">Sign In</a>
+          <a href="/signup" class="btn btn-primary">Get Started</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="badge"><span class="badge-pulse"></span>HTDemucs · BTC Transformer · Custom IDMT Model</div>
+        <h1>Turn any recording into a <span class="gradient-text">playable guitar chord map.</span></h1>
+        <p class="lead">
+          Drop in a song, practice clip, or video. ChordLab isolates harmonic stems, corrects off-A440 tuning,
+          detects chords, key, and tempo, and maps every change to interactive guitar fretboard diagrams.
+        </p>
+        <div class="hero-cta">
+          {% if user %}
+            <a href="/studio" class="btn btn-primary btn-lg">Launch ChordLab Studio →</a>
+          {% else %}
+            <a href="/signup" class="btn btn-primary btn-lg">Create Free Account →</a>
+            <a href="/login" class="btn btn-ghost btn-lg">Sign In</a>
+            <button type="button" class="btn btn-ghost btn-lg" onclick="continueAsGuest()">Try Guest Demo</button>
+          {% endif %}
+        </div>
+        <div class="hero-meta">
+          <span>✓ <strong>Audio & Video</strong> (MP3, WAV, FLAC, MP4, MOV)</span>
+          <span>✓ <strong>100% Local AI</strong> (no cloud upload required)</span>
+        </div>
+      </div>
+
+      <div class="preview-card" aria-label="ChordLab studio preview">
+        <div class="preview-top">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <span class="preview-tag">LIVE PIPELINE PREVIEW</span>
+        </div>
+        <div class="preview-stats">
+          <div class="pstat"><small>Key</small><strong class="violet">E Major</strong></div>
+          <div class="pstat"><small>Tempo</small><strong>118 BPM · 4/4</strong></div>
+          <div class="pstat"><small>Tuning</small><strong>A440 Fixed</strong></div>
+        </div>
+        <div class="preview-wave" id="heroWave"></div>
+        <div class="preview-chords" id="heroChords">
+          <div class="pchord active"><div class="cn">E</div><div class="ct">0:00 – 0:04</div><div class="cf">96% match</div></div>
+          <div class="pchord"><div class="cn">C#m7</div><div class="ct">0:04 – 0:08</div><div class="cf">93% match</div></div>
+          <div class="pchord"><div class="cn">A</div><div class="ct">0:08 – 0:12</div><div class="cf">97% match</div></div>
+          <div class="pchord"><div class="cn">B7</div><div class="ct">0:12 – 0:16</div><div class="cf">94% match</div></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="strip">
+      <div class="strip-item"><strong>HTDemucs</strong><span>4-stem & 6-stem guitar separation</span></div>
+      <div class="strip-item"><strong>84+ Chords</strong><span>Maj, Min, 7, Maj7, Min7, m7b5 & 5</span></div>
+      <div class="strip-item"><strong>±15¢ Auto-Tune</strong><span>Off-A440 pitch correction before inference</span></div>
+      <div class="strip-item"><strong>MIREX WCSR</strong><span>Built-in mir_eval ablation benchmarking</span></div>
+    </div>
+
+    <section class="block" id="features">
+      <div class="sec-eyebrow">Built for Musicians & Researchers</div>
+      <h2 class="sec-title">Studio-grade signal processing meets deep learning.</h2>
+      <p class="sec-sub">Every stage of the pipeline is engineered to handle real-world guitar recordings — from solo acoustics to full band mixes.</p>
+
+      <div class="grid-4">
+        <div class="feature-card">
+          <div class="f-icon">🎛️</div>
+          <h3>Stem-Aware Source Separation</h3>
+          <p>HTDemucs strips out drums and vocals so the chord model listens purely to harmonic instruments — or isolates the dedicated guitar stem with <code>htdemucs_6s</code>.</p>
+        </div>
+        <div class="feature-card">
+          <div class="f-icon">🧠</div>
+          <h3>Dual-Model Chord Recognition</h3>
+          <p>Compare the Bi-Directional Transformer (BTC) with your custom IDMT-SMT-CHORDS model trained on timbre-invariant CQT, CENS, Bass-CQT, and Tonnetz features.</p>
+        </div>
+        <div class="feature-card">
+          <div class="f-icon">🎯</div>
+          <h3>A440 Tuning & Optional TTA</h3>
+          <p>Detects slightly sharp or flat guitars and shifts them back to concert pitch automatically, with optional 3-pass pitch-shift Test-Time Augmentation.</p>
+        </div>
+        <div class="feature-card">
+          <div class="f-icon">🎸</div>
+          <h3>Synced Fretboard & History</h3>
+          <p>Click any chord card or timeline segment to jump straight to that moment in the track, inspect SVG fingerings, and save your song analyses to your account.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="pipeline">
+      <div class="sec-eyebrow">How It Works</div>
+      <h2 class="sec-title">Three steps from audio file to guitar fretboard.</h2>
+      <p class="sec-sub">Upload any track and watch each AI stage report real-time progress.</p>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">STEP 01</div>
+          <h3>Upload Audio or Video</h3>
+          <p>Drop in MP3, WAV, FLAC, M4A, or MP4/MOV recordings. FFmpeg extracts clean stereo PCM automatically.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">STEP 02</div>
+          <h3>Separate, Tune & Recognise</h3>
+          <p>HTDemucs isolates harmonic stems, Librosa checks tuning, tempo, and key, and BTC + Custom IDMT map every chord segment.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">STEP 03</div>
+          <h3>Play Along Interactively</h3>
+          <p>Follow the live Now Playing indicator, clickable timeline bar, and dynamically generated SVG guitar chord diagrams.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="cta-box">
+      <h2>Ready to transcribe your next track?</h2>
+      <p>Create a local account to keep track of your analysed recordings, or launch straight into the studio.</p>
+      <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+        {% if user %}
+          <a href="/studio" class="btn btn-primary btn-lg">Open ChordLab Studio</a>
+        {% else %}
+          <a href="/signup" class="btn btn-primary btn-lg">Sign Up Free</a>
+          <a href="/login" class="btn btn-ghost btn-lg">Sign In</a>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>ChordLab — AI Guitar Chord Identification FYP</span>
+      <span style="color:#a78bfa;font-style:italic;">Listen closer. Play smarter.</span>
+    </div>
+  </footer>
+
+  <script>
+    // Animated hero waveform bars + cycling active preview chord
+    const wave = document.getElementById('heroWave');
+    const heights = [28,45,62,38,76,92,55,40,84,96,70,50,65,88,74,42,58,90,68,46,78,60,36,52];
+    heights.forEach((h, i) => {
+      const bar = document.createElement('span');
+      bar.style.height = h + '%';
+      bar.style.animationDelay = (i * 0.08) + 's';
+      wave.appendChild(bar);
+    });
+
+    const previewCards = document.querySelectorAll('#heroChords .pchord');
+    let activeIdx = 0;
+    setInterval(() => {
+      previewCards[activeIdx].classList.remove('active');
+      activeIdx = (activeIdx + 1) % previewCards.length;
+      previewCards[activeIdx].classList.add('active');
+    }, 2200);
+
+    async function continueAsGuest() {
+      try {
+        const res = await fetch('/api/auth/guest', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          window.location.href = data.redirect || '/studio';
+          return;
+        }
+      } catch (_) {}
+      window.location.href = '/guest';
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.reload();
+    }
+  </script>
+</body>
+</html>

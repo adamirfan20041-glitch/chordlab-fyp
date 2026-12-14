@@ -1,0 +1,48 @@
+# Secrets & local databases (NEVER push to public GitHub)
+.env
+.chordlab_secret
+*_secret
+*.db
+*.sqlite
+*.sqlite3
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# Large binaries, ML model weights & feature caches (GitHub blocks >100 MB)
+*.exe
+*.joblib
+*.pkl
+*.npz
+*.pth
+*.pt
+*.ckpt
+*.bin
+*.onnx
+
+# Audio files, datasets & temporary uploads
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+IDMT-SMT-CHORDS/
+uploads/
+temp/
+tmp/
+separated/
+
+# Non-code FYP drafts, references & local tooling
+report/
+mendeley references/
+.agents/
+mixing_strings_piano_guide.pdf
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+.vscode/
