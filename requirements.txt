@@ -1,0 +1,13 @@
+flask
+werkzeug
+numpy
+scipy
+librosa
+soundfile
+torch
+torchaudio
+demucs
+transformers
+scikit-learn
+joblib
+mir_eval
